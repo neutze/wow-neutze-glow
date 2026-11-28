@@ -64,6 +64,22 @@ local function Scan()
           local name = GetActionText and GetActionText(slot)
           if not (name and HasMacro(name)) then name = (id and (sub == nil or sub == "")) and GetMacroInfo(id) or nil end
           add(name, b)
+          -- Every spell the macro names, not only the one it shows now: a /castsequence (Thunder Clap, then
+          -- Demoralizing Shout) shows one step at a time, and the glow must find the others too (Johannes, 2026-11-28).
+          local mi = name and GetMacroIndexByName(name)
+          local body = mi and mi > 0 and select(3, GetMacroInfo(mi))
+          if body then
+            for line in body:gmatch("[^\n]+") do
+              local rest = line:match("^#showtooltip%s+(.+)") or line:match("^/cast%s+(.+)") or line:match("^/castsequence%s+(.+)")
+              if rest then
+                rest = rest:gsub("%b[]", ""):gsub("reset=%S+", "")
+                for part in rest:gmatch("[^,;]+") do
+                  local sp = part:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%(.-%)", ""):gsub("%s+$", "")
+                  if sp ~= "" and not sp:match("^%d+$") then add("spell:" .. sp:lower(), b) end
+                end
+              end
+            end
+          end
           if sub == "item" then addItem(id, b) elseif sub == "spell" then addSpell(id, b)
           elseif name then
             local mi = GetMacroIndexByName(name)

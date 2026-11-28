@@ -2,6 +2,7 @@
 
 ## v0.1.0 — 2026-11-28
 - First release as its own add-on (before, part of the Neutze's Pantry download).
+- Your own macros glow for every spell they name, not only the step a /castsequence shows right now (Thunder Clap, then Demoralizing Shout).
 - Glow: an empty Pantry macro (elixir, whetstone, ...) is red straight after a /reload too; before, the golden buff glow showed until the first bag scan.
 - Self Buffs, shamans: Rockbiter, Flametongue, Frostbrand or Windfury Weapon glows when your main hand has no enchant or it runs out soon; your /castsequence totem macro glows in combat (or with an enemy targeted) when one of its totems is not down. One box each under Class on the Glow page.
 - Glow: when you have none left (a whetstone, an elixir, ...), the button is red instead of golden, even when the buff is missing.
