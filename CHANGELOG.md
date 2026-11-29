@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Each elixir glows when its own buff is missing. Before, one running elixir (or none known) decided for all of them, so the Defense elixir stayed dark. An elixir on your bar with none in your bags is now recognised too.
+
 ## v0.1.0 — 2026-11-28
 - First release as its own add-on (before, part of the Neutze's Pantry download).
 - Your own macros glow for every spell they name, not only the step a /castsequence shows right now (Thunder Clap, then Demoralizing Shout).

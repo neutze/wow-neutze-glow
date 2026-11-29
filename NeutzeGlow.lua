@@ -105,7 +105,15 @@ local function KindOf(id)
   local k = kindOf[id]
   if k == nil then
     local sec = BF.Classify(id)
-    k = sec and sec.kind or false
+    if sec then k = sec.kind
+    else
+      local name = BF.ItemText(id)
+      if not name or name == "" then   -- not loaded yet (an item on the bar with none in the bags): ask again later
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+        return nil
+      end
+      k = false
+    end
     kindOf[id] = k
   end
   return k or nil
@@ -300,6 +308,50 @@ local function Remind(kind, left)
   if d.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) end
 end
 
+-- Elixirs stack, so each one glows when its own buff is missing, not when "an elixir" is missing (Johannes,
+-- 2026-11-29: the Defense elixir did not glow). Its buff comes from the item's spell, else from these names.
+local ELIXIR_BUFFS = { armor = { "Lesser Armor", "Armor", "Greater Armor" } }
+local function ItemBuffs(id, out)
+  local sname, sid = API.GetItemSpell(id)
+  if sname then out[sname] = true end
+  if sid then out[sid] = true end
+end
+local function BuffLeft(auras, names)
+  local left, dur
+  for _, a in ipairs(auras) do
+    if (names[a.name] or names[a.id]) and a.left > (left or -1) then left, dur = a.left, a.dur end
+  end
+  return left, dur
+end
+local catsOf = {}
+local function ElixirKeys(items)
+  local out, sec = {}, nil
+  for _, s in ipairs(BF.sections) do if s.kind == "elixir" then sec = s end end
+  local have = lastScan.elixir or {}
+  for _, c in ipairs(sec and sec.cats or {}) do
+    if HasMacro(c.macro) then
+      local names = {}
+      for _, n in ipairs(ELIXIR_BUFFS[c.key] or {}) do names[n] = true end
+      local e = have[c.key]
+      if e then ItemBuffs(e.id, names); if e.loId then ItemBuffs(e.loId, names) end end
+      out[#out + 1] = { key = c.macro, names = names }
+    end
+  end
+  for _, id in pairs(items) do
+    if KindOf(id) == "elixir" then
+      local names = {}
+      ItemBuffs(id, names)
+      local t = catsOf[id]
+      if t == nil then local _, tt = BF.Classify(id); t = tt or false; catsOf[id] = t end   -- a tooltip read: once per item
+      for _, c in ipairs(sec and sec.cats or {}) do
+        if t and t[c.key] then for _, n in ipairs(ELIXIR_BUFFS[c.key] or {}) do names[n] = true end end
+      end
+      out[#out + 1] = { key = "item:" .. id, names = names }
+    end
+  end
+  return out
+end
+
 -- Light every button for this kind: its Neutze macros (the ones you have items for first) and the bar items of it.
 local function LightKind(kind, items, live)
   local sec
@@ -339,7 +391,21 @@ local function UpdateBuffs(items)
   local known = knownSpells or Learn(lastScan)
   for kind, label in pairs(BUFF_SECTIONS) do
     -- Glows even with nothing in your bags, so you see the buff ran out. Each kind has its own switch.
-    if d.buff[kind] and not d.off[kind] then
+    if kind == "elixir" and d.buff.elixir and not d.off.elixir then
+      local first
+      for _, k in ipairs(ElixirKeys(items)) do
+        local left, dur
+        if next(k.names) then left, dur = BuffLeft(auras, k.names)
+        else                                                     -- buff unknown: any "Elixir of ..." aura counts
+          for _, a in ipairs(auras) do if a.name:find(label, 1, true) and a.left > (left or -1) then left, dur = a.left, a.dur end end
+        end
+        if not left or left < A.Threshold(d.minutes, dur) then
+          Lit(k.key); lastBuff[k.key] = true
+          if not first or (left or 0) < first then first = left or 0 end
+        end
+      end
+      if first then Remind("elixir", first > 0 and first or nil) else remindAt.elixir, remindWhy.elixir = nil, nil end
+    elseif kind ~= "elixir" and d.buff[kind] and not d.off[kind] then
       local left, dur
       for _, a in ipairs(auras) do
         local hit = (kind == "food" and a.name == "Well Fed") or (known[kind] and (known[kind][a.id] or known[kind][a.name]))
@@ -407,7 +473,7 @@ local BAR_EVENTS = { ACTIONBAR_SLOT_CHANGED = true, ACTIONBAR_PAGE_CHANGED = tru
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "UNIT_AURA", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PLAYER_UPDATE_RESTING", "ACTIONBAR_SLOT_CHANGED",
                      "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_SHAPESHIFT_FORM", "UNIT_INVENTORY_CHANGED",
-                     "PLAYER_DEAD", "PLAYER_UNGHOST", "UPDATE_MACROS", "SKILL_LINES_CHANGED" }) do
+                     "PLAYER_DEAD", "PLAYER_UNGHOST", "UPDATE_MACROS", "SKILL_LINES_CHANGED", "GET_ITEM_INFO_RECEIVED" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, e, unit)
