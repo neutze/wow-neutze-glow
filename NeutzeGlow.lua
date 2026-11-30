@@ -23,6 +23,13 @@ function A.Threshold(minutes, duration)
   return math.max(90, 0.05 * (duration or 0))
 end
 
+-- One place for how reminders reach you (review 2026-11-29): chat, on screen, sound, for Glow's consumables and
+-- Self Buffs alike. On screen: the line in the middle of the screen, like a raid warning (off by default).
+function A.Screen(msg)
+  if RaidNotice_AddMessage and RaidWarningFrame then
+    pcall(RaidNotice_AddMessage, RaidWarningFrame, msg, ChatTypeInfo and ChatTypeInfo.RAID_WARNING or { r = 1, g = .82, b = 0 })
+  end
+end
 local function DB()
   local d = BF.StockDB()
   d.buff = d.buff or {}
@@ -306,6 +313,7 @@ local function Remind(kind, left)
     P("|cffffd100" .. BUFF_LABEL[kind] .. "|r " .. (why == "expiring" and string.format("runs out in %d:%02d", math.floor(left / 60), math.floor(left % 60)) or "is missing") .. ".")
   end
   if d.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) end
+  if d.screen then A.Screen(BUFF_LABEL[kind] .. (why == "expiring" and " runs out soon" or " is missing")) end
 end
 
 -- Elixirs stack, so each one glows when its own buff is missing, not when "an elixir" is missing (Johannes,
@@ -549,15 +557,19 @@ SEC.custom = function(p, h)
       height = height + 20 + math.ceil(#list / 4) * 26
     end
   end
-  local c2 = Check(p, prev, 0, -8, "Chat message", function() return d.chat end, function(v) d.chat = v end)
-  Check(p, prev, 150, -8, "Sound", function() return d.sound end, function(v) d.sound = v end)
-  Check(p, prev, 300, -8, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
+  local rn = Note(p, prev, -8, "Reminders (here and on the Self Buffs page) reach you by:", "GameFontNormalSmall")
+  local c2 = Check(p, rn, 0, -4, "Chat message", function() return d.chat end, function(v) d.chat = v end)
+  Check(p, rn, 130, -4, "On screen", function() return d.screen end, function(v) d.screen = v end)
+  Check(p, rn, 250, -4, "Sound", function() return d.sound end, function(v) d.sound = v end)
+  Check(p, rn, 350, -4, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
+  local c3 = Check(p, c2, 0, -2, "Chat line when you use your last one or run out", function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
+  height = height + 20 + 26
   height = height + 20 + 26 + 26
-  local last = c2
+  local last = c3
 
   -- per Pantry module: glow and border on or off
   if BF.HasPantry() then
-    local m = Note(p, c2, -10, "Light up these Pantry modules at all (buff glow and stock border):", "GameFontNormalSmall")
+    local m = Note(p, c3, -10, "Light up these Pantry modules at all (buff glow and stock border):", "GameFontNormalSmall")
     local col, rowAnchor, first, rows = 0, m, nil, 0
     for _, sec in ipairs(BF.sections) do
       if sec.kind and sec.cats then
