@@ -456,6 +456,26 @@ end
 -- (barsDirty), and refreshes are merged to at most five a second. In combat, rage and cooldown events can fire many
 -- times a second; before, every one of them walked every bar button and made the game stutter.
 local barMap, barItems, barsDirty = {}, {}, true
+-- The game's own count (how many of the item you carry, bottom right) on a button that holds a Neutze's Pantry
+-- macro: shown unless switched off on this page (Johannes, 2026-11-30: "we see it in the macro"). Only its alpha
+-- changes, so the bar's own count updates keep working and nothing protected is touched in combat.
+local countHidden = {}
+local function GameCounts(map)
+  local hide = DB().gameCount == false
+  local now = {}
+  if hide then
+    for _, sec in ipairs(BF.sections) do
+      for _, c in ipairs(sec.kind and sec.cats or {}) do
+        for _, b in ipairs(map[c.macro] or {}) do
+          local fs = b.Count or (b.GetName and b:GetName() and _G[b:GetName() .. "Count"])
+          if fs and fs.SetAlpha then now[b] = fs; fs:SetAlpha(0) end
+        end
+      end
+    end
+  end
+  for b, fs in pairs(countHidden) do if not now[b] then fs:SetAlpha(1) end end
+  countHidden = now
+end
 local function RefreshNow()
   wipe(state)
   if barsDirty then barMap, barItems = Scan(); barsDirty = false end
@@ -463,6 +483,7 @@ local function RefreshNow()
   UpdateBuffs(barItems)
   ExtraBuffs()
   Paint(barMap)
+  GameCounts(barMap)
 end
 local queued, lastRun = false, 0
 local function Refresh()
@@ -566,9 +587,10 @@ SEC.custom = function(p, h)
   Check(p, rn, 350, -4, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
   local c3 = Check(p, c2, 0, -2, "Chat line when you use your last one or run out", function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
   local c4 = Check(p, c3, 0, -2, "Show how many are left on the button (with the stock border)", function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
+  local c5 = Check(p, c4, 0, -2, "Show the game's own item count on Pantry macro buttons", function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
   height = height + 20 + 26
-  height = height + 20 + 26 + 26 + 26
-  local last = c4
+  height = height + 20 + 26 + 26 + 26 + 26
+  local last = c5
 
   -- per Pantry module: glow and border on or off
   if BF.HasPantry() then

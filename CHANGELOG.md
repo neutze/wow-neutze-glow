@@ -5,6 +5,7 @@
 - Reminders are one choice on the Glow page for everything (consumables and Self Buffs): chat, on screen, sound.
 - New switch: chat line when you use your last one or run out.
 - New switch on the Glow page: show how many are left on the button (on by default); off keeps only the stock border.
+- New switch on the Glow page: show the game's own item count on Pantry macro buttons (on by default).
 - Every Neutze add-on now sits in one group and one category (**Neutze's**) in the AddOns list.
 - Each elixir glows when its own buff is missing. Before, one running elixir (or none known) decided for all of them, so the Defense elixir stayed dark. An elixir on your bar with none in your bags is now recognised too.
 - First release as its own add-on (before, part of the Neutze's Pantry download).
