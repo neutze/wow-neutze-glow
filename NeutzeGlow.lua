@@ -194,7 +194,9 @@ local function Paint(map)
       if s.buff and f.glowFallback then if not f.pulse:IsPlaying() then f.pulse:Play() end
       else f.pulse:Stop(); f.border:SetAlpha(1) end
       -- The count can be switched off (Glow page; Johannes, 2026-11-30: "dont have to show numbers on macro").
-      if s.stock and s.n and DB().count ~= false then
+      -- Or only a "0" when none is left (countOnlyEmpty; Johannes, 2026-11-30: "only show 0 when empty").
+      local d = DB()
+      if s.stock and s.n and d.count ~= false and (not d.countOnlyEmpty or (s.stock == "empty" and s.n == 0)) then
         local k = COLORS[s.stock]
         f.count:SetText(tostring(s.n)); f.count:SetTextColor(k[1], k[2], k[3]); f.count:Show()
       else f.count:Hide() end
@@ -587,9 +589,10 @@ SEC.custom = function(p, h)
   Check(p, rn, 350, -4, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
   local c3 = Check(p, c2, 0, -2, "Chat line when you use your last one or run out", function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
   local c4 = Check(p, c3, 0, -2, "Show how many are left on the button (with the stock border)", function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
-  local c5 = Check(p, c4, 0, -2, "Show the game's own item count on Pantry macro buttons", function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
+  local c6 = Check(p, c4, 20, -2, "... but only a 0 when none is left", function() return d.countOnlyEmpty end, function(v) d.countOnlyEmpty = v or nil; Refresh() end)
+  local c5 = Check(p, c6, -20, -2, "Show the game's own item count on Pantry macro buttons", function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
   height = height + 20 + 26
-  height = height + 20 + 26 + 26 + 26 + 26
+  height = height + 20 + 26 + 26 + 26 + 26 + 26
   local last = c5
 
   -- per Pantry module: glow and border on or off
