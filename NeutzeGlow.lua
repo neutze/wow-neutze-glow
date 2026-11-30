@@ -193,7 +193,8 @@ local function Paint(map)
       f.border:SetShown(s.stock ~= nil or f.glowFallback)
       if s.buff and f.glowFallback then if not f.pulse:IsPlaying() then f.pulse:Play() end
       else f.pulse:Stop(); f.border:SetAlpha(1) end
-      if s.stock and s.n then
+      -- The count can be switched off (Glow page; Johannes, 2026-11-30: "dont have to show numbers on macro").
+      if s.stock and s.n and DB().count ~= false then
         local k = COLORS[s.stock]
         f.count:SetText(tostring(s.n)); f.count:SetTextColor(k[1], k[2], k[3]); f.count:Show()
       else f.count:Hide() end
@@ -564,9 +565,10 @@ SEC.custom = function(p, h)
   Check(p, rn, 250, -4, "Sound", function() return d.sound end, function(v) d.sound = v end)
   Check(p, rn, 350, -4, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
   local c3 = Check(p, c2, 0, -2, "Chat line when you use your last one or run out", function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
+  local c4 = Check(p, c3, 0, -2, "Show how many are left on the button (with the stock border)", function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
   height = height + 20 + 26
-  height = height + 20 + 26 + 26
-  local last = c3
+  height = height + 20 + 26 + 26 + 26
+  local last = c4
 
   -- per Pantry module: glow and border on or off
   if BF.HasPantry() then
@@ -585,7 +587,7 @@ SEC.custom = function(p, h)
     last = first or m
     height = height + 24 + rows * 26
 
-    local s = Note(p, last, -10, "Keep at least (0 = no border). Below it the button gets a steady border and a count: orange low, red empty or main item gone:", "GameFontNormalSmall")
+    local s = Note(p, last, -10, "Keep at least (0 = no border). Below it the button gets a steady border (and the count, if on above): orange low, red empty or main item gone:", "GameFontNormalSmall")
     local g, gh = BF.TargetGrid(p, s, Refresh)
     last = g
     height = height + 24 + gh
