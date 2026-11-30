@@ -91,7 +91,8 @@ local function Scan()
           elseif name then
             local mi = GetMacroIndexByName(name)
             if mi and mi > 0 then
-              local _, link = GetMacroItem and GetMacroItem(mi)
+              local link
+              if GetMacroItem then local _, l = GetMacroItem(mi); link = l end   -- "a and f()" kept only the first value
               local iid = link and tonumber(tostring(link):match("item:(%d+)"))
               if iid then addItem(iid, b)
               else local sid = GetMacroSpell and GetMacroSpell(mi); if sid then addSpell(sid, b) end end

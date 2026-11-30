@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.1.0 — 2026-11-30
+- Fixed: an item in one of your own macros (a /use line) never glowed, because the macro's item was never read.
 - Reminders are one choice on the Glow page for everything (consumables and Self Buffs): chat, on screen, sound.
 - New switch: chat line when you use your last one or run out.
 - Every Neutze add-on now sits in one group and one category (**Neutze's**) in the AddOns list.
