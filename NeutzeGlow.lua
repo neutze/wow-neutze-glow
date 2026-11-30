@@ -13,7 +13,7 @@ local API = BF.API
 local GetItemInfo, GetItemCount, GetSpellInfo = API.GetItemInfo, API.GetItemCount, API.GetSpellInfo
 local A = {}
 BF.Glow, BF.Alerts = A, A          -- BF.Alerts: the old name, still read by add-ons built for it
-local P = BF.Print
+local P = BF.Printer("Neutze's Glow")
 local HasMacro = BF.HasMacro
 
 -- When a buff starts to glow: with minutes set (> 0) at that many minutes left; with 0 (the default) at 1:30 left
@@ -290,6 +290,7 @@ local weaponFull = 0
 local function WeaponLeft()
   if not GetWeaponEnchantInfo then return nil end
   local has, ms = GetWeaponEnchantInfo()
+  if BF.Secret(has) or BF.Secret(ms) then return nil end   -- hidden in combat: no answer rather than an error
   if not has then weaponFull = 0; return 0 end
   local left = (ms or 0) / 1000
   weaponFull = math.max(weaponFull, left)
@@ -597,7 +598,7 @@ SEC.custom = function(p, h)
 
   -- per Pantry module: glow and border on or off
   if BF.HasPantry() then
-    local m = Note(p, c3, -10, "Light up these Pantry modules at all (buff glow and stock border):", "GameFontNormalSmall")
+    local m = Note(p, c5, -10, "Light up these Pantry modules at all (buff glow and stock border):", "GameFontNormalSmall")
     local col, rowAnchor, first, rows = 0, m, nil, 0
     for _, sec in ipairs(BF.sections) do
       if sec.kind and sec.cats then
