@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 — 2026-12-01
 - Fixed: a switch on the Glow page for the orange border when running low (on by default). Off keeps only the red border when none is left.
 
 ## v0.1.0 — 2026-11-30
