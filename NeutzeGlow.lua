@@ -14,6 +14,8 @@ local GetItemInfo, GetItemCount, GetSpellInfo = API.GetItemInfo, API.GetItemCoun
 local A = {}
 BF.Glow, BF.Alerts = A, A          -- BF.Alerts: the old name, still read by add-ons built for it
 local P = BF.Printer("Neutze's Glow")
+local _, ns = ...
+local L = ns.L
 local HasMacro = BF.HasMacro
 
 -- When a buff starts to glow: with minutes set (> 0) at that many minutes left; with 0 (the default) at 1:30 left
@@ -245,8 +247,16 @@ local function Stock(items)
 end
 
 -- ---------- buffs ----------
-local BUFF_SECTIONS = { food = "Well Fed", elixir = "Elixir", flask = "Flask" }
-local BUFF_LABEL = { food = "Well Fed", elixir = "Elixir", flask = "Flask", weapon = "Weapon buff" }
+-- BUFF_SECTIONS: the word an aura's name starts with when the buff isn't known from an item ("Elixir of ...",
+-- "Flask of ..."), in the game's language. BUFF_LABEL: the name shown on the page and in reminders.
+local BUFF_SECTIONS = { food = L["Well Fed"], elixir = L["Elixir"], flask = L["Flask"] }
+local BUFF_LABEL = { food = L["Well Fed"], elixir = L["Elixir"], flask = L["Flask"], weapon = L["Weapon buff"] }
+-- The Well Fed buff by its name in the game's language (spell 19705 is one of the Well Fed buffs), and the English one.
+local WELL_FED = { ["Well Fed"] = true }
+do
+  local ok, n = pcall(GetSpellInfo, 19705)
+  if ok and type(n) == "string" and n ~= "" then WELL_FED[n] = true end
+end
 -- In combat the client hides aura data from add-ons ("secret" values, an error when touched), so auras are read
 -- out of combat only; ReadAuras returns nil when they can't be read and the glows keep their last state.
 local function Auras()
@@ -319,10 +329,11 @@ local function Remind(kind, left)
   if InCombatLockdown() or (why == remindWhy[kind] and (GetTime() - (remindAt[kind] or -9999)) < 600) then return end
   remindAt[kind], remindWhy[kind] = GetTime(), why
   if d.chat then
-    P("|cffffd100" .. BUFF_LABEL[kind] .. "|r " .. (why == "expiring" and string.format("runs out in %d:%02d", math.floor(left / 60), math.floor(left % 60)) or "is missing") .. ".")
+    local what = "|cffffd100" .. BUFF_LABEL[kind] .. "|r"
+    P(why == "expiring" and L["%s runs out in %d:%02d."]:format(what, math.floor(left / 60), math.floor(left % 60)) or L["%s is missing."]:format(what))
   end
   if d.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) end
-  if d.screen then A.Screen(BUFF_LABEL[kind] .. (why == "expiring" and " runs out soon" or " is missing")) end
+  if d.screen then A.Screen((why == "expiring" and L["%s runs out soon"] or L["%s is missing"]):format(BUFF_LABEL[kind])) end
 end
 
 -- Elixirs stack, so each one glows when its own buff is missing, not when "an elixir" is missing
@@ -425,7 +436,7 @@ local function UpdateBuffs(items)
     elseif kind ~= "elixir" and d.buff[kind] and not d.off[kind] then
       local left, dur
       for _, a in ipairs(auras) do
-        local hit = (kind == "food" and a.name == "Well Fed") or (known[kind] and (known[kind][a.id] or known[kind][a.name]))
+        local hit = (kind == "food" and WELL_FED[a.name]) or (known[kind] and (known[kind][a.id] or known[kind][a.name]))
                     or (kind ~= "food" and a.name:find(label, 1, true))   -- "Elixir of ...", "Flask of ...", never seen in bags
         if hit and a.left > (left or -1) then left, dur = a.left, a.dur end
       end
@@ -546,18 +557,18 @@ local function Note(parent, anchor, y, text, font)
   return fs
 end
 
-local SEC = { group = "glow", display = 90, order = 95, page = "Glow", title = "Glow: buffs, ready spells and stock" }
+local SEC = { group = "glow", display = 90, order = 95, page = L["Glow"], title = L["Glow: buffs, ready spells and stock"] }
 SEC.custom = function(p, h)
   local d = DB()
   local height = 0
   if not BF.HasPantry() and #A.buffChecks == 0 then
-    local n = Note(p, h, -6, "Nothing to light up yet: install Neutze's Pantry (food, elixirs, weapon buffs, ...) or Neutze's Self Buffs.")
+    local n = Note(p, h, -6, L["Nothing to light up yet: install Neutze's Pantry (food, elixirs, weapon buffs, ...) or Neutze's Self Buffs."])
     SEC.height = 30
     return n
   end
   local t = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   t:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -6)
-  t:SetText("Glow golden (and a chat line out of combat) when one is missing or has less than (0 = 1:30 or 5% of its time)")
+  t:SetText(L["Glow golden (and a chat line out of combat) when one is missing or has less than (0 = 1:30 or 5% of its time)"])
   local box = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
   box:SetSize(26, 20); box:SetAutoFocus(false); box:SetNumeric(true); box:SetMaxLetters(3)
   box:SetPoint("LEFT", t, "LEFT", (BF.TextWidth({ GetFontString = function() return t end })) + 10, 0)
@@ -566,11 +577,11 @@ SEC.custom = function(p, h)
   box:SetScript("OnEnterPressed", function(b) apply(b); b:ClearFocus() end)
   box:SetScript("OnEditFocusLost", apply)
   local mins = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  mins:SetPoint("LEFT", box, "RIGHT", 4, 0); mins:SetText("minutes left:")
+  mins:SetPoint("LEFT", box, "RIGHT", 4, 0); mins:SetText(L["minutes left:"])
   -- what glows: Pantry, General, then this character's race and class
   local prev = t
-  for _, grp in ipairs({ { "pantry", "Pantry" }, { "general", "General" }, { "race", (UnitRace("player")) or "Race" },
-                         { "class", (UnitClass("player")) or "Class" } }) do
+  for _, grp in ipairs({ { "pantry", L["Pantry"] }, { "general", L["General"] }, { "race", (UnitRace("player")) or L["Race"] },
+                         { "class", (UnitClass("player")) or L["Class"] } }) do
     local list = {}
     for _, sw in ipairs(A.switches) do if sw.group == grp[1] then list[#list + 1] = sw end end
     table.sort(list, function(x, y) return (x.order or 50) < (y.order or 50) end)
@@ -587,23 +598,23 @@ SEC.custom = function(p, h)
       height = height + 20 + math.ceil(#list / 4) * 26
     end
   end
-  local rn = Note(p, prev, -8, "Reminders (here and on the Self Buffs page) reach you by:", "GameFontNormalSmall")
-  local c2 = Check(p, rn, 0, -4, "Chat message", function() return d.chat end, function(v) d.chat = v end)
-  Check(p, rn, 130, -4, "On screen", function() return d.screen end, function(v) d.screen = v end)
-  Check(p, rn, 250, -4, "Sound", function() return d.sound end, function(v) d.sound = v end)
-  Check(p, rn, 350, -4, "Also in cities and inns", function() return d.resting end, function(v) d.resting = v end)
-  local c3 = Check(p, c2, 0, -2, "Chat line when you use your last one or run out", function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
-  local c4 = Check(p, c3, 0, -2, "Show how many are left on the button (with the stock border)", function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
-  local c6 = Check(p, c4, 20, -2, "... but only a 0 when none is left", function() return d.countOnlyEmpty end, function(v) d.countOnlyEmpty = v or nil; Refresh() end)
-  local c5 = Check(p, c6, -20, -2, "Show the game's own item count on Pantry macro buttons", function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
-  c5 = Check(p, c5, 0, -2, "Orange border when running low (below \"keep at least\"; red when none is left stays)", function() return d.lowBorder ~= false end, function(v) d.lowBorder = v; Refresh() end)
+  local rn = Note(p, prev, -8, L["Reminders (here and on the Self Buffs page) reach you by:"], "GameFontNormalSmall")
+  local c2 = Check(p, rn, 0, -4, L["Chat message"], function() return d.chat end, function(v) d.chat = v end)
+  Check(p, rn, 130, -4, L["On screen"], function() return d.screen end, function(v) d.screen = v end)
+  Check(p, rn, 250, -4, L["Sound"], function() return d.sound end, function(v) d.sound = v end)
+  Check(p, rn, 350, -4, L["Also in cities and inns"], function() return d.resting end, function(v) d.resting = v end)
+  local c3 = Check(p, c2, 0, -2, L["Chat line when you use your last one or run out"], function() return d.lastOne ~= false end, function(v) d.lastOne = v end)
+  local c4 = Check(p, c3, 0, -2, L["Show how many are left on the button (with the stock border)"], function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
+  local c6 = Check(p, c4, 20, -2, L["... but only a 0 when none is left"], function() return d.countOnlyEmpty end, function(v) d.countOnlyEmpty = v or nil; Refresh() end)
+  local c5 = Check(p, c6, -20, -2, L["Show the game's own item count on Pantry macro buttons"], function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
+  c5 = Check(p, c5, 0, -2, L["Orange border when running low (below \"keep at least\"; red when none is left stays)"], function() return d.lowBorder ~= false end, function(v) d.lowBorder = v; Refresh() end)
   height = height + 20 + 26
   height = height + 20 + 26 + 26 + 26 + 26 + 26 + 26
   local last = c5
 
   -- per Pantry module: glow and border on or off
   if BF.HasPantry() then
-    local m = Note(p, c5, -10, "Light up these Pantry modules at all (buff glow and stock border):", "GameFontNormalSmall")
+    local m = Note(p, c5, -10, L["Light up these Pantry modules at all (buff glow and stock border):"], "GameFontNormalSmall")
     local col, rowAnchor, first, rows = 0, m, nil, 0
     for _, sec in ipairs(BF.sections) do
       if sec.kind and sec.cats then
@@ -618,12 +629,12 @@ SEC.custom = function(p, h)
     last = first or m
     height = height + 24 + rows * 26
 
-    local s = Note(p, last, -10, "Keep at least (0 = no border). Below it the button gets a steady border (and the count, if on above): orange low, red empty or main item gone:", "GameFontNormalSmall")
+    local s = Note(p, last, -10, L["Keep at least (0 = no border). Below it the button gets a steady border (and the count, if on above): orange low, red empty or main item gone:"], "GameFontNormalSmall")
     local g, gh = BF.TargetGrid(p, s, Refresh)
     last = g
     height = height + 24 + gh
   end
-  local n = Note(p, last, -10, "Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4 and Dominos.")
+  local n = Note(p, last, -10, L["Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4 and Dominos."])
   SEC.height = height + 30
   return n
 end
