@@ -209,8 +209,12 @@ local function Stock(items)
   local d = DB()
   for macro, s in pairs(BF.stock) do
     if not (s.sec and d.off[s.sec.kind]) then
-      state[macro] = state[macro] or {}
-      state[macro].stock, state[macro].n = s.stock, s.n
+      -- "low" (orange) can be switched off on this page; red (none left) stays (Johannes, 2026-12-01: an orange
+      -- frame on a macro looked like a pressed button).
+      if s.stock ~= "low" or d.lowBorder ~= false then
+        state[macro] = state[macro] or {}
+        state[macro].stock, state[macro].n = s.stock, s.n
+      end
     end
   end
   -- A Pantry macro whose body says "nothing left" is empty, whatever the stock table holds. This does not wait for
@@ -592,8 +596,9 @@ SEC.custom = function(p, h)
   local c4 = Check(p, c3, 0, -2, "Show how many are left on the button (with the stock border)", function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
   local c6 = Check(p, c4, 20, -2, "... but only a 0 when none is left", function() return d.countOnlyEmpty end, function(v) d.countOnlyEmpty = v or nil; Refresh() end)
   local c5 = Check(p, c6, -20, -2, "Show the game's own item count on Pantry macro buttons", function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
+  c5 = Check(p, c5, 0, -2, "Orange border when running low (below \"keep at least\"; red when none is left stays)", function() return d.lowBorder ~= false end, function(v) d.lowBorder = v; Refresh() end)
   height = height + 20 + 26
-  height = height + 20 + 26 + 26 + 26 + 26 + 26
+  height = height + 20 + 26 + 26 + 26 + 26 + 26 + 26
   local last = c5
 
   -- per Pantry module: glow and border on or off
