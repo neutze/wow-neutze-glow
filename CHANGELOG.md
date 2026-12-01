@@ -3,6 +3,7 @@
 ## v0.2.0 — 2026-12-01
 - New: menus, buttons and chat messages in German on a German client; every other language shows English. The texts sit in `Locales.lua`, so another language is one more block there.
 - New: Well Fed, elixir and flask buffs are recognized on a German client.
+- New: glows on ElvUI bars and every other bar built on LibActionButton too (a switch on the Glow page, on by default).
 
 ## v0.1.2 — 2026-12-01
 - Fixed: code comments cleaned up; nothing changes in the game.

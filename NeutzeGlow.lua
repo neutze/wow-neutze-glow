@@ -45,6 +45,30 @@ A.DB = DB
 local BARS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton",
                "MultiBarLeftButton", "BT4Button", "DominosActionButton" }
 
+-- Every action button to look at: the named bars above, plus every button made with LibActionButton-1.0 (ElvUI,
+-- Bartender4 and other bar add-ons build their buttons with it). Setting: d.lab (default on).
+local function Buttons()
+  local list, seen = {}, {}
+  local function put(b) if b and not seen[b] then seen[b] = true; list[#list + 1] = b end end
+  for _, prefix in ipairs(BARS) do
+    for i = 1, (prefix == "BT4Button" and 120 or prefix == "DominosActionButton" and 60 or 12) do put(_G[prefix .. i]) end
+  end
+  if A.DB().lab ~= false and LibStub then
+    local ok, lab = pcall(LibStub, "LibActionButton-1.0", true)
+    if ok and lab and type(lab.buttonRegistry) == "table" then
+      for b in pairs(lab.buttonRegistry) do put(b) end
+    end
+  end
+  return list
+end
+-- The action slot of a button: Blizzard buttons keep it in .action or the "action" attribute, LibActionButton
+-- buttons in their state (only buttons of type "action" have a slot).
+local function SlotOf(b)
+  local slot = b.action or (b.GetAttribute and b:GetAttribute("action"))
+  if type(slot) ~= "number" and b._state_type == "action" then slot = b._state_action end
+  return slot
+end
+
 -- Every visible button by key: the macro name, "spell:<name>" and "item:<id>" / "item:<name>" (lower case) for
 -- what the button casts or uses, including what one of your own macros shows. items = { [button] = itemID }.
 local function Scan()
@@ -61,11 +85,10 @@ local function Scan()
     local n = id and GetSpellInfo(id)
     if n then add("spell:" .. n:lower(), b) end
   end
-  for _, prefix in ipairs(BARS) do
-    for i = 1, (prefix == "BT4Button" and 120 or prefix == "DominosActionButton" and 60 or 12) do
-      local b = _G[prefix .. i]
-      local slot = b and (b.action or (b.GetAttribute and b:GetAttribute("action")))
-      if b and b:IsVisible() and type(slot) == "number" and HasAction(slot) then
+  for _, b in ipairs(Buttons()) do
+    do
+      local slot = b.IsVisible and SlotOf(b)
+      if b:IsVisible() and type(slot) == "number" and HasAction(slot) then
         local kind, id, sub = GetActionInfo(slot)
         if kind == "macro" then
           -- Newer clients return the spell or item the macro shows as `id` (sub "spell"/"item"), not the macro
@@ -607,6 +630,8 @@ SEC.custom = function(p, h)
   local c4 = Check(p, c3, 0, -2, L["Show how many are left on the button (with the stock border)"], function() return d.count ~= false end, function(v) d.count = v; Refresh() end)
   local c6 = Check(p, c4, 20, -2, L["... but only a 0 when none is left"], function() return d.countOnlyEmpty end, function(v) d.countOnlyEmpty = v or nil; Refresh() end)
   local c5 = Check(p, c6, -20, -2, L["Show the game's own item count on Pantry macro buttons"], function() return d.gameCount ~= false end, function(v) d.gameCount = v; Refresh() end)
+  c5 = Check(p, c5, 0, -2, L["Also ElvUI and other bars built on LibActionButton"], function() return d.lab ~= false end, function(v) d.lab = v; Refresh() end)
+  height = height + 26
   c5 = Check(p, c5, 0, -2, L["Orange border when running low (below \"keep at least\"; red when none is left stays)"], function() return d.lowBorder ~= false end, function(v) d.lowBorder = v; Refresh() end)
   height = height + 20 + 26
   height = height + 20 + 26 + 26 + 26 + 26 + 26 + 26
@@ -634,7 +659,7 @@ SEC.custom = function(p, h)
     last = g
     height = height + 24 + gh
   end
-  local n = Note(p, last, -10, L["Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4 and Dominos."])
+  local n = Note(p, last, -10, L["Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4, Dominos and ElvUI (and other bars built on LibActionButton)."])
   SEC.height = height + 30
   return n
 end

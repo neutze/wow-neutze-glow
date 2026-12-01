@@ -40,6 +40,7 @@ if locale == "deDE" then
   L["Light up these Pantry modules at all (buff glow and stock border):"] = "Diese Pantry-Module überhaupt hervorheben (Buffleuchten und Vorratsrahmen):"
   L["Keep at least (0 = no border). Below it the button gets a steady border (and the count, if on above): orange low, red empty or main item gone:"] =
     "Mindestens behalten (0 = kein Rahmen). Darunter bekommt der Knopf einen festen Rahmen (und die Anzahl, wenn oben an): orange knapp, rot leer oder Hauptgegenstand weg:"
-  L["Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4 and Dominos."] =
-    "Wirkt auf Neutze-Makros und auf Zauber, Gegenstände und eigene Makros auf den Blizzard-Leisten, Bartender4 und Dominos."
+  L["Works on Neutze macros and on spells, items and your own macros on the Blizzard bars, Bartender4, Dominos and ElvUI (and other bars built on LibActionButton)."] =
+    "Wirkt auf Neutze-Makros und auf Zauber, Gegenstände und eigene Makros auf den Blizzard-Leisten, Bartender4, Dominos und ElvUI (und anderen Leisten auf Basis von LibActionButton)."
+  L["Also ElvUI and other bars built on LibActionButton"] = "Auch ElvUI und andere Leisten auf Basis von LibActionButton"
 end
