@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New: glows on ElvUI bars and every other bar built on LibActionButton too (a switch on the Glow page, on by default).
+
 ## v0.1.2 — 2026-12-01
 - Fixed: code comments cleaned up; nothing changes in the game.
 
